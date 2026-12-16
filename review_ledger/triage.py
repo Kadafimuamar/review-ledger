@@ -361,7 +361,7 @@ def random_pick(seed_hex: str, n: int) -> int:
     """Return the 1-based spot-check index ``1 + int(seed_hex[:8], 16) % n`` for a seed digest."""
     if n <= 0:
         raise ValueError("n must be positive")
-    return 1 + int(sha[:8], 16) % n
+    return 1 + int(seed_hex[:8], 16) % n
 
 
 def random_picks(seed_hex: str, n: int, sample_size: int = DEFAULT_SAMPLE_SIZE) -> list[int]:
