@@ -241,7 +241,9 @@ class TriageLogicTests(unittest.TestCase):
     """Escalation rules, seeded spot-check, configurable options, and Markdown rendering."""
 
     def setUp(self) -> None:
-        self.t = triage.triage(FINDINGS, "0" * 64, CHECKS, legacy=True, spot_check_seed="test-seed-2")  # pick 1
+        self.t = triage.triage(
+            FINDINGS, "0" * 64, CHECKS, legacy=True, spot_check_seed="test-seed-2"
+        )  # pick 1
 
     def test_escalates_only_what_needs_review(self) -> None:
         esc = {r["finding_id"]: r["escalated"] for r in self.t["rows"]}
@@ -339,7 +341,9 @@ class TriageLogicTests(unittest.TestCase):
             ],
             "new_findings": [],
         }
-        report = triage.triage(findings, "0" * 64, checks, legacy=True, spot_check_seed="test-seed-2")  # pick 1 (F1)
+        report = triage.triage(
+            findings, "0" * 64, checks, legacy=True, spot_check_seed="test-seed-2"
+        )  # pick 1 (F1)
         self.assertEqual(report["counts"]["accepted"], 0)
         self.assertEqual(report["counts"]["cannot_verify"], 1)
         md = triage.render_md(report)
@@ -352,7 +356,7 @@ class TriageLogicTests(unittest.TestCase):
         """Regression test: uses review-findings/1, review-checks/1, and neutral 'escalated' labels."""
         self.assertEqual(triage.FINDINGS_SCHEMA, "review-findings/1")
         self.assertEqual(triage.CHECKS_SCHEMA, "review-checks/1")
-        self.assertEqual(triage.DEFAULT_KNOWN, Path("reviews/known-invalid.json"))
+        self.assertEqual(triage.OLD_DEFAULT_KNOWN, Path("reviews/known-invalid.json"))
         md = triage.render_md(self.t)
         self.assertIn("## Escalated", md)
         self.assertIn("Escalated: 4.", md)
@@ -377,7 +381,14 @@ class TriageLogicTests(unittest.TestCase):
         self.assertEqual(report["random_picks"], [])
 
         # sample_size=2 picks two distinct findings from the seed
-        report2 = triage.triage(FINDINGS, "0" * 64, CHECKS, legacy=True, sample_size=2, spot_check_seed="test-seed-2")
+        report2 = triage.triage(
+            FINDINGS,
+            "0" * 64,
+            CHECKS,
+            legacy=True,
+            sample_size=2,
+            spot_check_seed="test-seed-2",
+        )
         self.assertEqual(len(report2["random_picks"]), 2)
         self.assertEqual(len(set(report2["random_picks"])), 2)
         self.assertIn(1, report2["random_picks"])
@@ -487,14 +498,19 @@ class ScanTests(unittest.TestCase):
             )
             missing_known = run + ["--known", str(root / "none.json")]
             self.assertEqual(subprocess.run(missing_known, capture_output=True, cwd=root).returncode, 1)
-            # Default allowlist reviews/known-invalid.json is read automatically when present
+            # The old default reviews/known-invalid.json is no longer read; a note says so
             (root / "reviews").mkdir(parents=True)
             (root / "reviews/known-invalid.json").write_text(
                 good.read_text(encoding="utf-8"), encoding="utf-8"
             )
             res = subprocess.run(run, capture_output=True, cwd=root, text=True)
-            self.assertEqual(res.returncode, 0, res.stderr)
-            self.assertIn("known invalid", res.stdout)
+            self.assertEqual(res.returncode, 1, res.stdout)
+            self.assertIn("not read automatically", res.stderr)
+            # A list inside the reviewed tree (--root) is refused
+            inside = run + ["--root", str(root), "--known", str(good)]
+            res = subprocess.run(inside, capture_output=True, cwd=root, text=True)
+            self.assertEqual(res.returncode, 1, res.stdout)
+            self.assertIn("inside the reviewed repository", res.stderr)
 
 
 class AnswerTests(unittest.TestCase):
