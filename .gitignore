@@ -11,6 +11,3 @@ dist/
 htmlcov/
 
 .venv/
-.env
-.env.*
-!.env.example
